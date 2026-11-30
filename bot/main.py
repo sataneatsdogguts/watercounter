@@ -1,4 +1,5 @@
 import asyncio
+import aiohttp
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart, Command
@@ -28,10 +29,21 @@ def is_admin(telegram_id):
     return telegram_id in ADMIN_ID
 
 #ACCESS
-async def has_access(telegram_id):
+async def has_access(telegram_id, message):
     if is_admin(telegram_id):
         return True
-    return await get_user_status(telegram_id) == "approved"
+    status = get_user_status(telegram_id)
+    if not(status):
+        await message.answer("Пройдите регистрацию, для этого введите команду /start")
+        return False
+    if status == "approved":
+        return True
+    if status == "pending":
+        await message.answer(
+            "⏳ Заявка уже отправлена.\n"
+            "Ожидай решения администратора."
+        )
+    return False
 
 check_text = (
         "💧 <b>WATERCOUNTER</b>\n\n"
@@ -80,6 +92,15 @@ async def notify_admins(bot, user_id):
             parse_mode="HTML",
             reply_markup=keyboard
         )
+
+#GET 
+async def get_reading_from_server():
+    url = "http://127.0.0.1:5000/api/reading"
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url) as response:
+            response.raise_for_status()
+            data = await response.json()
+            return data
 
 # /start
 @dp.message(CommandStart())
@@ -172,25 +193,24 @@ async def reject_handler(callback: CallbackQuery, bot: Bot):
 @dp.message(Command("check"))
 async def start_handler(message: Message):
 
-    status = await get_user_status(message.from_user.id)
-    if not(status):
-        await message.answer("Пройдите регистрацию, для этого введите команду /start")
-        return
-    if status == "approved":
-        await message.answer(check_text, parse_mode="HTML")
-        return
-    if status == "pending":
-        await message.answer(
-            "⏳ Заявка уже отправлена.\n"
-            "Ожидай решения администратора."
-        )
-        return
-    if status == "rejected":
-        await message.answer(
-            "⛔ Отказано в доступе."
-        )
+    if not await has_access(message.from_user.id, message):
         return
 
+    try:
+        data = await get_reading_from_server()
+        await message.answer(
+            "💧 <b>WATERCOUNTER</b>\n\n"
+            f"📊 Объём: <b>{data["volume"]} л</b>\n"
+            f"🚰 Расход: <b>{data["flow"]} л/мин</b>\n"
+            f"🟢Статус: <b>{data["status"]}</b>",
+            parse_mode="HTML"
+                )
+    except aiohttp.ClientError as error:
+        print(f"Ошибка соединения с сервером: {repr(error)}")
+
+        await message.answer(
+            "⚠️ Не удалось связаться с сервером."
+            )
 
 async def main():
     await init_db()

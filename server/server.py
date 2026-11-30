@@ -12,19 +12,28 @@ def index():
 <p>{data["name"]}</p>
 """
 
-@app.route("/api/water", methods=["POST"])
-def recieve_water_data():
-    global data
+# @app.route("/api/water", methods=["POST"])
+# def recieve_water_data():
+#     global data
+#
+#     current_data = request.get_json()
+#
+#     if not(current_data):
+#         return jsonify({"error": "no data recieved"}), 400
+#
+#     data = current_data
+#     print("recieved data: ", data)
+#
+#     return jsonify({"status": "ok"}), 200
 
-    current_data = request.get_json()
-
-    if not(current_data):
-        return jsonify({"error": "no data recieved"}), 400
-
-    data = current_data
-    print("recieved data: ", data)
-
-    return jsonify({"status": "ok"}), 200
+@app.route("/api/reading", methods=["GET"])
+def get_readings():
+    readings = {
+            "volume": "125.43",
+            "flow": "2.5",
+            "status": "online"
+            }
+    return jsonify(readings)
 
 
 if __name__=="__main__":
