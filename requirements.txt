@@ -1,0 +1,5 @@
+aiogram
+Flask
+aiohttp
+aiosqlite
+python-dotenv
