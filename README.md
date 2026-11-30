@@ -83,7 +83,7 @@ ADMIN_ID=[ваш тг айди]
 Для запуска сервера:
 
 ```bash
-python -m server.server.py
+python -m server.server
 ```
 
 Для запуска Telegram-бота:
